@@ -2,12 +2,18 @@
 
 来源：`第二阶段计划与分工` §3.3 / §3.4。**JSON 字段与优先级冻结后只追加**，HTTP 与后续 BLE 共用同一份 payload。
 
-## 1. 主机 → 板
+## 1. 主机 → 板（板子轮询）
 
-| 传输 | 端点 | payload | 频率 |
+板子是 client，每 **200 ms** 轮询一次主机（计划 H4：先 HTTP 轮询，后 BLE）：
+
+| 传输 | 端点 | 返回 | 说明 |
 | --- | --- | --- | --- |
-| HTTP | `POST /home/display` | `{"prio":2,"mode":"breath","color":"amber","expr":null,"ttl_s":0}` | 状态变化时 |
-| HTTP | `POST /home/heartbeat` | `{"ts":1793...}` | 5 秒 |
+| HTTP | `GET {HOST}/home/display` | 最新状态 JSON（见下） | 没变化时可以返回 `{"unchanged":true}` |
+| HTTP | `GET {HOST}/home/display` | （主机存活） | 轮询成功即视为主机在线，不再单独发心跳 |
+
+```json
+{"prio":2,"mode":"breath","color":"amber","expr":null,"ttl_s":0}
+```
 
 `mode`：`off` / `solid` / `breath` / `flash` / `rainbow`
 `color`：`amber` / `green` / `red` / `blue` / `white`
@@ -39,16 +45,7 @@
 - 板子 15 秒收不到 `home/heartbeat` → 认为主机掉线：当前实现是暗红常亮，等型号与灯板确认后改成"角上灰点"。
 - 主机侧对应要求：15 秒未收到 `home/presence` → 显示板子掉线（HW2 负责）。
 
-## 5. 调试接口
+## 5. 调试
 
-`GET /status` 返回：
-
-```json
-{
-  "uptime_ms": 12345,
-  "wifi": true,
-  "host_alive": true,
-  "matrix_attached": false,
-  "radar_driver": "simulator"
-}
-```
+板子不再对外提供 HTTP 服务（是 client）。调试看串口 `pio device monitor -b 115200`：
+启动打印驱动信息，之后每秒一行雷达数据、收到 display 时打印优先级与模式。

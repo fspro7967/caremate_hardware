@@ -10,7 +10,7 @@ include/secrets.example.h  WiFi / 主机地址模板，复制成 secrets.h
 src/main.cpp               入口：雷达上报、按键 ack、掉线降级
 src/led_matrix.*           灯板抽象（WS2812B / 无灯板）+ 优先级渲染
 src/radar.*                雷达抽象（LD2410 / 模拟器）
-src/http_link.*            主机 ↔ 板 HTTP 链路与 /status
+src/http_link.*            主机 ↔ 板 HTTP 链路（板子轮询 /home/display，上报 presence/ack）
 docs/BOARD_PROTOCOL.md     协议与显示优先级（冻结草案）
 tools/host_stub.py         电脑上的主机桩：收 presence、发 display
 ```
@@ -54,8 +54,8 @@ WiFi：复制 `include/secrets.example.h` 为 `include/secrets.h` 并填写 SSID
 
 1. 上电：串口打印驱动与版本；灯板彩虹 3 秒（未接灯板时状态灯走色轮）。
 2. 雷达：串口每 1 秒输出 `presence/moving/dist`（模拟器 30 秒一个周期）。
-3. HTTP：电脑上 `python tools/host_stub.py`，板子连同一 WiFi 后，电脑端能看到 1 Hz 的 `home/presence`。
-4. 下发：`python tools/host_stub.py display 2 breath amber` → 灯板琥珀呼吸。
+3. HTTP：电脑上 `python tools/host_stub.py serve`，板子连同一 WiFi 后，电脑端能看到 1 Hz 的 `home/presence`。
+4. 下发：另开一个终端 `python tools/host_stub.py display 2 breath amber` → 板子下一轮轮询（200 ms）后变琥珀呼吸。
 5. 按键：按下 → 电脑端收到 `home/ack {"src":"button"}`。
 
 ## 下一步（W1 剩余）

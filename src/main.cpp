@@ -44,7 +44,6 @@ void setup()
                       static_cast<int>(cmd.mode), static_cast<int>(cmd.color), cmd.ttlSec);
         g_led.apply(cmd);
     };
-    g_link.onHeartbeat = [] { /* 目前只刷新 hostAlive 时间戳 */ };
     g_link.begin();
 }
 

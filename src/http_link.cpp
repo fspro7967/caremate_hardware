@@ -2,7 +2,6 @@
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
-#include <WebServer.h>
 #include <WiFi.h>
 
 #include "board_config.h"
@@ -16,8 +15,6 @@
 #endif
 
 namespace {
-WebServer s_server(BOARD_HTTP_PORT);
-
 LedMode parseMode(const char *s)
 {
     if (!s) return LedMode::Off;
@@ -43,20 +40,18 @@ LedColor parseColor(const char *s)
 void HttpLink::begin()
 {
     ensureWifi();
-
-    s_server.on("/home/display", HTTP_POST, [this] { handleDisplay(); });
-    s_server.on("/home/heartbeat", HTTP_POST, [this] { handleHeartbeat(); });
-    s_server.on("/status", HTTP_GET, [this] { handleStatus(); });
-    s_server.begin();
-    m_serverStarted = true;
-    Serial.printf("[http] server on :%d\n", BOARD_HTTP_PORT);
+    Serial.printf("[http] polling %s every %d ms\n", HOST_BASE_URL, POLL_INTERVAL_MS);
 }
 
 void HttpLink::loop()
 {
     ensureWifi();
-    if (m_serverStarted)
-        s_server.handleClient();
+    if (HOST_BASE_URL[0] == 0 || !wifiConnected())
+        return;
+    if (millis() - m_lastPollMs < POLL_INTERVAL_MS)
+        return;
+    m_lastPollMs = millis();
+    pollDisplay();
 }
 
 bool HttpLink::wifiConnected() const
@@ -66,8 +61,7 @@ bool HttpLink::wifiConnected() const
 
 bool HttpLink::hostAlive() const
 {
-    return m_lastHeartbeatMs != 0
-        && millis() - m_lastHeartbeatMs < HEARTBEAT_TIMEOUT_MS;
+    return m_lastOkMs != 0 && millis() - m_lastOkMs < HEARTBEAT_TIMEOUT_MS;
 }
 
 void HttpLink::ensureWifi()
@@ -75,7 +69,7 @@ void HttpLink::ensureWifi()
     if (WIFI_SSID[0] == 0) {
         if (millis() - m_lastWifiAttemptMs > 10000) {
             m_lastWifiAttemptMs = millis();
-            Serial.println("[wifi] 未配置 include/secrets.h，跳过联网（离线可测灯板与雷达）");
+            Serial.println("[wifi] 未配置 include/secrets.h，离线运行（灯板/雷达仍可用）");
         }
         return;
     }
@@ -94,14 +88,39 @@ void HttpLink::ensureWifi()
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
-void HttpLink::handleDisplay()
+bool HttpLink::getJson(const String &path, String &out)
 {
-    JsonDocument doc;
-    const DeserializationError err = deserializeJson(doc, s_server.arg("plain"));
-    if (err) {
-        s_server.send(400, "application/json", "{\"error\":\"bad_json\"}");
-        return;
+    HTTPClient http;
+    http.begin(String(HOST_BASE_URL) + path);
+    http.setTimeout(800);
+    const int code = http.GET();
+    bool ok = false;
+    if (code == 200) {
+        out = http.getString();
+        m_lastOkMs = millis();
+        ok = true;
+    } else if (code > 0) {
+        m_lastOkMs = millis(); // 主机活着，只是这次没内容
+        ok = true;
     }
+    http.end();
+    return ok;
+}
+
+void HttpLink::pollDisplay()
+{
+    String body;
+    if (!getJson("/home/display", body) || body.length() == 0)
+        return;
+    if (body == m_lastDisplayRaw)
+        return; // 没变化，不重绘
+    m_lastDisplayRaw = body;
+
+    JsonDocument doc;
+    if (deserializeJson(doc, body))
+        return;
+    if (doc["unchanged"] | false)
+        return;
 
     DisplayCommand cmd;
     cmd.prio = doc["prio"] | PRIO_IDLE;
@@ -113,28 +132,6 @@ void HttpLink::handleDisplay()
 
     if (onDisplay)
         onDisplay(cmd);
-    s_server.send(200, "application/json", "{\"ok\":true}");
-}
-
-void HttpLink::handleHeartbeat()
-{
-    m_lastHeartbeatMs = millis();
-    if (onHeartbeat)
-        onHeartbeat();
-    s_server.send(200, "application/json", "{\"ok\":true}");
-}
-
-void HttpLink::handleStatus()
-{
-    JsonDocument doc;
-    doc["uptime_ms"] = millis();
-    doc["wifi"] = wifiConnected();
-    doc["host_alive"] = hostAlive();
-    doc["matrix_attached"] = MATRIX_DRIVER == 1;
-    doc["radar_driver"] = m_radarName;
-    String body;
-    serializeJson(doc, body);
-    s_server.send(200, "application/json", body);
 }
 
 void HttpLink::postJson(const String &path, const String &payload)
@@ -143,9 +140,12 @@ void HttpLink::postJson(const String &path, const String &payload)
         return;
     HTTPClient http;
     http.begin(String(HOST_BASE_URL) + path);
+    http.setTimeout(800);
     http.addHeader("Content-Type", "application/json");
     const int code = http.POST(payload);
-    if (code <= 0)
+    if (code > 0)
+        m_lastOkMs = millis();
+    else
         Serial.printf("[http] POST %s failed: %d\n", path.c_str(), code);
     http.end();
 }

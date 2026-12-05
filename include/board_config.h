@@ -42,8 +42,9 @@
 
 // 与主机（手机 App）的链路
 #define BOARD_HTTP_PORT 80
+#define POLL_INTERVAL_MS 200        // 计划 H4：板子轮询主机 /home/display
 #define PRESENCE_INTERVAL_MS 1000   // 计划 §3.4：1 Hz，变化时立即
-#define HEARTBEAT_TIMEOUT_MS 15000  // 15 秒收不到主机的 home/heartbeat 视为掉线
+#define HEARTBEAT_TIMEOUT_MS 15000  // 15 秒轮询不到主机视为掉线
 
 // 灯板显示优先级（数字越小越高，计划 §3.3）
 #define PRIO_SOS 1
