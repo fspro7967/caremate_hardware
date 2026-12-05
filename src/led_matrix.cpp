@@ -63,7 +63,7 @@ void LedMatrix::begin()
 {
 #if MATRIX_DRIVER == 1
     s_panel.begin();
-    s_panel.setBrightness(64); // 计划 §9：限流，先按一半亮度
+    s_panel.setBrightness(96); // 计划 §9：限流；真机按电流实测再调（见 board_config.h 的供电说明）
     s_panel.clear();
     s_panel.show();
 #endif

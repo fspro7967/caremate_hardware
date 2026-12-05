@@ -15,19 +15,28 @@ docs/BOARD_PROTOCOL.md     协议与显示优先级（冻结草案）
 tools/host_stub.py         电脑上的主机桩：收 presence、发 display
 ```
 
-## 接线清单（⚠ 待确认）
+## 接线清单
 
-拿到板子后对照丝印把下表填完，再改 `include/board_config.h`：
+已确认（2026-12-05，实物照片）：
+
+| 项 | 结果 |
+| --- | --- |
+| 灯板 | 16×16 可寻址灯珠（WS2812B 类），背面 3 针 `D0 / − / +`（HX2.54-3），有 In/Out 两组可级联 |
+| 灯板供电 | 5V 独立电源；256 颗全白约 15A，**不要从开发板 USB 取电**，GND 必须与开发板共地 |
+| 雷达 | LD2410，UART |
+| 按键 | S3-DevKitC-1 的 BOOT(0)，后续换外接大按钮 |
+
+还要你按实际接线填：
 
 | 项 | 现状 | 要填 |
 | --- | --- | --- |
-| S3 型号 | DevKitC-1 | flash/PSRAM 版本 |
-| 灯板类型 | 未知 | WS2812B 还是 HUB75；确认后设 `MATRIX_DRIVER=1` |
-| 灯板数据线 | `GPIO5` 占位 | 实际接的引脚 |
-| 灯板走线 | 蛇形 | 直角也支持（`MATRIX_SERPENTINE=0`） |
-| 雷达型号 | 未知 | LD2410 系列 → `RADAR_DRIVER=1`；LD6002 需另写驱动 |
-| 雷达 UART | RX16 / TX17 | 实际引脚与波特率（LD2410 默认 256000） |
+| 灯板数据线 | `GPIO5` 占位 | 接灯板 `D0`（标 In/DIN 的一侧）的实际引脚 |
+| 灯板走线 | 蛇形 | 若图案错位，改 `MATRIX_SERPENTINE=0` |
+| 颜色顺序 | GRB | 红绿颠倒时改 `led_matrix.cpp` 的 `NEO_GRB` → `NEO_RGB` |
+| 雷达 UART | RX16 / TX17，256000 | 实际引脚；LD2410 默认 256000 8N1 |
 | 确认键 | BOOT(0) | 外接大按钮后改 `BUTTON_PIN` |
+
+> 3.3V 数据电平偏低：如果灯板闪烁或第一颗灯不受控，加 74HCT245 电平转换，或把灯板电源降到 4.5V。
 
 ## 编译与烧录
 
@@ -51,6 +60,7 @@ WiFi：复制 `include/secrets.example.h` 为 `include/secrets.h` 并填写 SSID
 
 ## 下一步（W1 剩余）
 
-- 确认灯板型号 → 接上后跑真彩虹与静态色（G1 语义表）
-- 确认雷达型号 → 换真实驱动，核对 `docs/BOARD_PROTOCOL.md` 的字段
+- 接上灯板后跑真彩虹，确认颜色顺序与蛇形走线（G0 → G1 语义表静态色）
+- 接上 LD2410，核对 `docs/BOARD_PROTOCOL.md` 的 presence 字段与真实距离
 - 8 个表情的 16×16 图案（与 QA 实拍对照）
+- 灯板电流实测（限流目标 ≤0.9A 来自计划 §7，按实测再定亮度上限）

@@ -10,21 +10,26 @@
 // ---------------------------------------------------------------------------
 
 // 灯板驱动：0 = 未接（G0 用板载状态灯代替），1 = WS2812B(NeoPixel)
+// 已确认：16×16 可寻址灯板，背面 3 针 D0/−/+（HX2.54-3），5V 供电，输入/输出可级联。
 #ifndef MATRIX_DRIVER
-#define MATRIX_DRIVER 0
+#define MATRIX_DRIVER 1
 #endif
 
-#define MATRIX_PIN 5         // WS2812B 数据线
+#define MATRIX_PIN 5         // WS2812B 数据线（接灯板背面 D0，标着 In/DIN 的那一侧）
 #define MATRIX_WIDTH 16
 #define MATRIX_HEIGHT 16
 #define MATRIX_SERPENTINE 1  // 1 = 蛇形走线（逐行反向），0 = 顺时针逐行
+// 供电：256 颗灯珠全白约 15A@5V，必须用独立 5V 电源，不要从开发板 USB 取电；
+// 灯板 GND 与开发板 GND 必须共地。ESP32 的 3.3V 数据电平偏低，若出现闪烁/首灯异常，
+// 加一片 74HCT245 电平转换，或把灯板电源降到 4.5V 再试。
 
 // 板载状态灯：S3-DevKitC-1 常见为 GPIO48 的 WS2812；没有就设 -1
 #define STATUS_LED_PIN 48
 
-// 雷达驱动：0 = 模拟器（G0 阶段用），1 = LD2410 系列（UART）
+// 雷达驱动：0 = 模拟器，1 = LD2410 系列（UART）
+// 已确认：LD2410
 #ifndef RADAR_DRIVER
-#define RADAR_DRIVER 0
+#define RADAR_DRIVER 1
 #endif
 
 #define RADAR_UART_RX 16     // 板 RX ← 雷达 TX
