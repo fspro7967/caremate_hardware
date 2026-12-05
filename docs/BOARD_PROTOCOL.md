@@ -19,6 +19,8 @@
 | 传输 | 端点 | payload | 频率 |
 | --- | --- | --- | --- |
 | HTTP | `POST {HOST}/home/presence` | `{"presence":1,"moving":0,"dist_cm":180,"still_s":3600,"up_ms":123456}` | 1 Hz，变化立即 |
+
+`still_s` 由**固件计时**：雷达只报"有没有动"，固件记录最后一次检测到动作的时刻，到现在就是静止秒数（采购清单 §8.4）。
 | HTTP | `POST {HOST}/home/ack` | `{"src":"button","up_ms":...}` | 按下时 |
 
 ## 3. 显示优先级（数字小的高）

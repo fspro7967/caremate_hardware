@@ -15,7 +15,7 @@
 #define MATRIX_DRIVER 1
 #endif
 
-#define MATRIX_PIN 5         // WS2812B 数据线（接灯板背面 D0，标着 In/DIN 的那一侧）
+#define MATRIX_PIN 6         // WS2812B 数据线（接灯板背面 D0，标着 In/DIN 的那一侧）
 #define MATRIX_WIDTH 16
 #define MATRIX_HEIGHT 16
 #define MATRIX_SERPENTINE 1  // 1 = 蛇形走线（逐行反向），0 = 顺时针逐行
@@ -32,9 +32,9 @@
 #define RADAR_DRIVER 1
 #endif
 
-#define RADAR_UART_RX 16     // 板 RX ← 雷达 TX
-#define RADAR_UART_TX 17     // 板 TX → 雷达 RX
-#define RADAR_BAUD 256000    // LD2410 默认 256000
+#define RADAR_UART_RX 4      // 板 RX ← 雷达 TX（采购清单 §3 的接法）
+#define RADAR_UART_TX 5      // 板 TX → 雷达 RX
+#define RADAR_BAUD 256000    // LD2410 默认 256000 8N1
 
 // 板载确认键：按下即发 home/ack（计划 §3.3 优先级 2 的人工确认）
 #define BUTTON_PIN 0         // S3-DevKitC-1 的 BOOT 键；外接大按钮时改这里

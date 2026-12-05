@@ -30,10 +30,10 @@ tools/host_stub.py         电脑上的主机桩：收 presence、发 display
 
 | 项 | 现状 | 要填 |
 | --- | --- | --- |
-| 灯板数据线 | `GPIO5` 占位 | 接灯板 `D0`（标 In/DIN 的一侧）的实际引脚 |
+| 灯板数据线 | `GPIO6` | 接灯板 `D0`（标 In/DIN 的一侧）的实际引脚 |
 | 灯板走线 | 蛇形 | 若图案错位，改 `MATRIX_SERPENTINE=0` |
 | 颜色顺序 | GRB | 红绿颠倒时改 `led_matrix.cpp` 的 `NEO_GRB` → `NEO_RGB` |
-| 雷达 UART | RX16 / TX17，256000 | 实际引脚；LD2410 默认 256000 8N1 |
+| 雷达 UART | RX=GPIO4 / TX=GPIO5，256000 | 按采购清单 §3：雷达 TX→GPIO4、RX→GPIO5，模块自带电平，不用转接 |
 | 确认键 | BOOT(0) | 外接大按钮后改 `BUTTON_PIN` |
 
 > 3.3V 数据电平偏低：如果灯板闪烁或第一颗灯不受控，加 74HCT245 电平转换，或把灯板电源降到 4.5V。

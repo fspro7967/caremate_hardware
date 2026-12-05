@@ -28,4 +28,7 @@ private:
 #endif
     RadarReading m_last;
     uint32_t m_nextSimMs = 0;
+    // LD2410 只给"有没有动"，不给"静止了多久"；still_s 由固件自己累计。
+    uint32_t m_lastMotionMs = 0;
+    bool m_hadPresence = false;
 };
