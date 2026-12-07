@@ -40,11 +40,16 @@ tools/host_stub.py         电脑上的主机桩：收 presence、发 display
 
 ## 编译与烧录
 
+两个板型都支持：
+
 ```powershell
-pio run                      # 编译
-pio run -t upload            # 烧录
-pio device monitor -b 115200 # 串口日志
+pio run -e esp32-s3-devkitc-1                    # 主开发板（默认）
+pio run -e esp32-c3-devkitm-1                    # 备件/联调板
+pio run -e esp32-s3-devkitc-1 -t upload          # 烧录
+pio device monitor -b 115200                     # 串口日志
 ```
+
+两块板引脚一致（雷达 RX4/TX5、灯板 6）；C3 是单核，动画帧间隔由 33 ms 调到 50 ms，避免 Wi-Fi 与逐灯刷新互相干扰。
 
 WiFi：复制 `include/secrets.example.h` 为 `include/secrets.h` 并填写 SSID / 密码 / 主机地址（模板里的 `HOST_BASE_URL` 填电脑的局域网 IP，同时运行 `python tools/host_stub.py`）。
 
