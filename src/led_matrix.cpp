@@ -146,7 +146,7 @@ void LedMatrix::tick()
 
 void LedMatrix::renderColor(LedColor color, uint8_t brightness)
 {
-    if (millis() - m_lastRenderMs < 33)
+    if (millis() - m_lastRenderMs < ANIM_FRAME_MS)
         return; // ~30 fps
     m_lastRenderMs = millis();
     const uint32_t rgb = scale(colorToRgb(color), brightness);
@@ -161,7 +161,7 @@ void LedMatrix::renderColor(LedColor color, uint8_t brightness)
 
 void LedMatrix::renderOff()
 {
-    if (millis() - m_lastRenderMs < 33)
+    if (millis() - m_lastRenderMs < ANIM_FRAME_MS)
         return;
     m_lastRenderMs = millis();
 #if MATRIX_DRIVER == 1
@@ -174,7 +174,7 @@ void LedMatrix::renderOff()
 
 void LedMatrix::renderRainbow(uint32_t nowMs)
 {
-    if (nowMs - m_lastRenderMs < 33)
+    if (nowMs - m_lastRenderMs < ANIM_FRAME_MS)
         return;
     m_lastRenderMs = nowMs;
     const uint8_t phase = (nowMs / 8) & 0xFF;

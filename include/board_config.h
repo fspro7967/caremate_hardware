@@ -9,6 +9,11 @@
 //   * 雷达是 LD2410 系列还是 LD6002 系列 —— 决定 RADAR_DRIVER
 // ---------------------------------------------------------------------------
 
+// 动画帧间隔：S3 33 ms（~30 fps），C3 单核由 platformio.ini 设成 50 ms
+#ifndef ANIM_FRAME_MS
+#define ANIM_FRAME_MS 33
+#endif
+
 // 灯板驱动：0 = 未接（G0 用板载状态灯代替），1 = WS2812B(NeoPixel)
 // 已确认：16×16 可寻址灯板，背面 3 针 D0/−/+（HX2.54-3），5V 供电，输入/输出可级联。
 #ifndef MATRIX_DRIVER
