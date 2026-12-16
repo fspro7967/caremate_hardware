@@ -60,10 +60,8 @@ void loop()
             g_lastPresenceMs = millis();
             g_lastPresent = reading.present;
             g_link.sendPresence(reading);
-            if (changed) {
-                Serial.printf("[radar] presence=%d moving=%d dist=%d\n", reading.present,
-                              reading.moving, reading.distCm);
-            }
+            Serial.printf("[radar] presence=%d moving=%d dist=%d\n", reading.present,
+                          reading.moving, reading.distCm);
         }
     }
 

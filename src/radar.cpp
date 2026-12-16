@@ -63,7 +63,14 @@ bool RadarSensor::poll(RadarReading &out)
 // 型号确认后按实际固件版本核对帧头/字段偏移。
 bool RadarSensor::parseLd2410(RadarReading &out)
 {
+    static uint32_t lastReport = 0, received = 0;
+    if (millis() - lastReport >= 3000) {
+        Serial.printf("[radar] rx_bytes=%lu in 3s\n", (unsigned long)received);
+        lastReport = millis();
+        received = 0;
+    }
     while (Serial1.available()) {
+        ++received;
         if (m_len < sizeof(m_buf))
             m_buf[m_len++] = static_cast<uint8_t>(Serial1.read());
         else
@@ -79,22 +86,28 @@ bool RadarSensor::parseLd2410(RadarReading &out)
             continue;
 
         const uint16_t len = static_cast<uint16_t>(m_buf[4] | (m_buf[5] << 8));
+        if (len < 13 || len > sizeof(m_buf) - 10) {
+            memmove(m_buf, m_buf + 1, --m_len);
+            continue;
+        }
         if (m_len < static_cast<size_t>(len + 10))
             continue;
 
         const uint8_t type = m_buf[6];
         const uint8_t *payload = m_buf + 8;
-        if (type == 0x02 && len >= 11 && payload[0] == 0xAA) {
+        if (((type == 0x02 && len == 13) || type == 0x01) &&
+            m_buf[7] == 0xAA && payload[0] <= 3 &&
+            m_buf[len + 4] == 0x55 && m_buf[len + 5] == 0 &&
+            memcmp(m_buf + len + 6, "\xF8\xF7\xF6\xF5", 4) == 0) {
             const uint16_t movingDist = static_cast<uint16_t>(payload[1] | (payload[2] << 8));
-            const uint8_t movingEnergy = payload[3];
             const uint16_t stillDist = static_cast<uint16_t>(payload[4] | (payload[5] << 8));
-            const uint8_t stillEnergy = payload[6];
-            const uint16_t detectDist = static_cast<uint16_t>(payload[8] | (payload[9] << 8));
+            const uint16_t detectDist = static_cast<uint16_t>(payload[7] | (payload[8] << 8));
 
             out.valid = true;
-            out.present = (movingEnergy > 0) || (stillEnergy > 0);
-            out.moving = movingEnergy >= stillEnergy && movingEnergy > 0;
-            out.distCm = detectDist > 0 ? detectDist : (movingDist > 0 ? movingDist : stillDist);
+            out.present = payload[0] != 0;
+            out.moving = (payload[0] & 1) != 0;
+            out.distCm = !out.present ? -1 : detectDist > 0 ? detectDist :
+                         (out.moving ? movingDist : stillDist);
             m_len = 0;
             return true;
         }
