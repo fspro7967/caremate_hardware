@@ -14,20 +14,43 @@
 #define HOST_BASE_URL ""
 #endif
 
+#ifdef PHONE_WIFI
+#include "wifi_pair.h"
+#endif
+
 namespace {
+String hostUrl() {
+#ifdef PHONE_WIFI
+    return String("http://") + WiFi.gatewayIP().toString() + ":8080";
+#else
+    return HOST_BASE_URL;
+#endif
+}
+void configure(HTTPClient &http, const String &path) {
+    http.begin(hostUrl() + path);
+    http.setConnectTimeout(400);
+    http.setTimeout(800);
+#ifdef PHONE_WIFI
+    http.addHeader("X-Board-Key", BOARD_PAIR_KEY);
+#endif
+}
+
 LedMode parseMode(const char *s)
 {
     if (!s) return LedMode::Off;
     if (!strcmp(s, "solid")) return LedMode::Solid;
     if (!strcmp(s, "breath")) return LedMode::Breath;
     if (!strcmp(s, "flash")) return LedMode::Flash;
+#ifndef PHONE_WIFI
     if (!strcmp(s, "rainbow")) return LedMode::Rainbow;
+#endif
     return LedMode::Off;
 }
 
 LedColor parseColor(const char *s)
 {
     if (!s) return LedColor::Off;
+    if (!strcmp(s, "yellow")) return LedColor::Yellow;
     if (!strcmp(s, "amber")) return LedColor::Amber;
     if (!strcmp(s, "green")) return LedColor::Green;
     if (!strcmp(s, "red")) return LedColor::Red;
@@ -39,14 +62,19 @@ LedColor parseColor(const char *s)
 
 void HttpLink::begin()
 {
+    m_lastWifiAttemptMs = millis() - 10000;
     ensureWifi();
+#ifdef PHONE_WIFI
+    Serial.println("[http] phone hotspot gateway:8080");
+#else
     Serial.printf("[http] polling %s every %d ms\n", HOST_BASE_URL, POLL_INTERVAL_MS);
+#endif
 }
 
 void HttpLink::loop()
 {
     ensureWifi();
-    if (HOST_BASE_URL[0] == 0 || !wifiConnected())
+    if (!wifiConnected() || !hostUrl().length())
         return;
     if (millis() - m_lastPollMs < POLL_INTERVAL_MS)
         return;
@@ -91,15 +119,14 @@ void HttpLink::ensureWifi()
 bool HttpLink::getJson(const String &path, String &out)
 {
     HTTPClient http;
-    http.begin(String(HOST_BASE_URL) + path);
-    http.setTimeout(800);
+    configure(http, path);
     const int code = http.GET();
     bool ok = false;
     if (code == 200) {
         out = http.getString();
         m_lastOkMs = millis();
         ok = true;
-    } else if (code > 0) {
+    } else if (code == 204) {
         m_lastOkMs = millis(); // 主机活着，只是这次没内容
         ok = true;
     }
@@ -110,11 +137,17 @@ bool HttpLink::getJson(const String &path, String &out)
 void HttpLink::pollDisplay()
 {
     String body;
+#ifdef PHONE_WIFI
+    if (offline()) m_lastDisplayRaw = "";
+#endif
     if (!getJson("/home/display", body) || body.length() == 0)
         return;
+#ifdef PHONE_WIFI
+    if (body == m_lastDisplayRaw && hostAlive()) return;
+#else
     if (body == m_lastDisplayRaw)
         return; // 没变化，不重绘
-    m_lastDisplayRaw = body;
+    #endif
 
     JsonDocument doc;
     if (deserializeJson(doc, body))
@@ -122,6 +155,12 @@ void HttpLink::pollDisplay()
     if (doc["unchanged"] | false)
         return;
 
+#ifdef PHONE_WIFI
+    if (!doc["revision"].is<const char *>()) return;
+    m_revision = doc["revision"].as<const char *>();
+    m_active = doc["occurrence_id"] | int64_t(0);
+#endif
+    m_lastDisplayRaw = body;
     DisplayCommand cmd;
     cmd.prio = doc["prio"] | PRIO_IDLE;
     cmd.mode = parseMode(doc["mode"] | "");
@@ -136,15 +175,14 @@ void HttpLink::pollDisplay()
 
 void HttpLink::postJson(const String &path, const String &payload)
 {
-    if (HOST_BASE_URL[0] == 0 || !wifiConnected())
+    if (!wifiConnected() || !hostUrl().length())
         return;
     HTTPClient http;
-    http.begin(String(HOST_BASE_URL) + path);
-    http.setTimeout(800);
+    configure(http, path);
     http.addHeader("Content-Type", "application/json");
     const int code = http.POST(payload);
-    if (code > 0)
-        m_lastOkMs = millis();
+    if (code >= 200 && code < 300)
+        Serial.printf("[http] %s ok\n", path.c_str());
     else
         Serial.printf("[http] POST %s failed: %d\n", path.c_str(), code);
     http.end();
@@ -166,10 +204,41 @@ void HttpLink::sendPresence(const RadarReading &r)
 void HttpLink::sendAck(const char *src)
 {
     JsonDocument doc;
+#ifdef PHONE_WIFI
+    if (!m_active || offline()) return;
+    doc["occurrence_id"] = m_active;
+    doc["revision"] = m_revision;
+    doc["action"] = src;
+#else
     doc["src"] = src;
+#endif
     doc["up_ms"] = millis();
     String body;
     serializeJson(doc, body);
     postJson("/home/ack", body);
-    Serial.printf("[ack] %s pushed\n", src);
+
 }
+
+bool HttpLink::offline() const
+{
+#ifdef PHONE_WIFI
+    return !wifiConnected() || !hostAlive();
+#else
+    return wifiConnected() && !hostAlive();
+#endif
+}
+
+#ifdef PHONE_WIFI
+void HttpLink::buttonDown()
+{
+    m_downAt = millis();
+    m_pressedRevision = offline() ? String() : m_revision;
+}
+
+void HttpLink::buttonUp()
+{
+    if (m_pressedRevision.length() && m_revision == m_pressedRevision)
+        sendAck(millis() - m_downAt >= 1200 ? "snooze" : "confirm");
+    m_pressedRevision = "";
+}
+#endif

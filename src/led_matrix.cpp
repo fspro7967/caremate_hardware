@@ -10,11 +10,41 @@ static Adafruit_NeoPixel s_panel(MATRIX_WIDTH * MATRIX_HEIGHT, MATRIX_PIN,
                                  NEO_GRB + NEO_KHZ800);
 #endif
 
+#if MATRIX_DRIVER == 1 && defined(MATRIX_SINGLE_PIXEL_TEST)
+// 独立测试构建。发送整帧清零其余灯珠，禁止远程命令切换到全屏。
+bool LedMatrix::matrixAttached() const { return true; }
+
+void LedMatrix::begin()
+{
+    s_panel.begin();
+    s_panel.clear();
+    s_panel.show();
+    Serial.println("[led] single-pixel test only: pixel 0, green 8/255");
+}
+
+void LedMatrix::selfTest(uint32_t)
+{
+    s_panel.setPixelColor(0, 0, 8, 0);
+    s_panel.show();
+}
+
+void LedMatrix::apply(const DisplayCommand &) {}
+
+void LedMatrix::tick()
+{
+    const uint32_t now = millis();
+    if (now - m_lastRenderMs < 1000)
+        return;
+    m_lastRenderMs = now;
+    s_panel.show();
+}
+#else
 namespace {
 
 uint32_t colorToRgb(LedColor color)
 {
     switch (color) {
+    case LedColor::Yellow: return 0xFFFF00;
     case LedColor::Amber: return 0xFF9A00;
     case LedColor::Green: return 0x00C853;
     case LedColor::Red:   return 0xE53935;
@@ -63,7 +93,11 @@ void LedMatrix::begin()
 {
 #if MATRIX_DRIVER == 1
     s_panel.begin();
+#if defined(PHONE_BLE) || defined(PHONE_WIFI)
+    s_panel.setBrightness(12);
+#else
     s_panel.setBrightness(96); // 计划 §9：限流；真机按电流实测再调（见 board_config.h 的供电说明）
+#endif
     s_panel.clear();
     s_panel.show();
 #endif
@@ -112,6 +146,7 @@ void LedMatrix::tick()
     }
 
     if (m_hasCommand && m_deadlineMs != 0 && now > m_deadlineMs) {
+        if (now - m_lastRenderMs < ANIM_FRAME_MS) return;
         m_hasCommand = false; // ttl 到期回待机
         renderOff();
         return;
@@ -152,7 +187,11 @@ void LedMatrix::renderColor(LedColor color, uint8_t brightness)
     const uint32_t rgb = scale(colorToRgb(color), brightness);
 
 #if MATRIX_DRIVER == 1
-    s_panel.fill(s_panel.Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
+#if defined(PHONE_BLE) || defined(PHONE_WIFI)
+    s_panel.setPixelColor(0, rgb);
+#else
+    s_panel.fill(rgb);
+#endif
     s_panel.show();
 #else
     statusWrite(rgb);
@@ -209,3 +248,4 @@ void LedMatrix::renderRainbow(uint32_t nowMs)
     statusWrite((static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | b);
 #endif
 }
+#endif

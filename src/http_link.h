@@ -18,6 +18,11 @@ public:
     bool wifiConnected() const;
     bool hostAlive() const;               // 最近 15 秒内有成功轮询
 
+    bool offline() const;
+#ifdef PHONE_WIFI
+    void buttonDown();
+    void buttonUp();
+#endif
     void sendPresence(const RadarReading &r);
     void sendAck(const char *src);
     void setRadarName(const char *name) { m_radarName = name; }
@@ -34,6 +39,11 @@ private:
     uint32_t m_lastOkMs = 0;
     uint32_t m_lastWifiAttemptMs = 0;
     bool m_everConnected = false;
+#ifdef PHONE_WIFI
+    int64_t m_active = 0;
+    String m_revision, m_pressedRevision;
+    uint32_t m_downAt = 0;
+#endif
     String m_lastDisplayRaw;
     const char *m_radarName = "";
 };

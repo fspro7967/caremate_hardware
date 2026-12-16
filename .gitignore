@@ -74,3 +74,6 @@ Testing/
 
 # local secrets
 include/secrets.h
+
+# Local Wi-Fi demo pairing key
+wifi_pair.h

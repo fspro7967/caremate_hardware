@@ -1,5 +1,7 @@
 # caremate_hardware
 
+手机热点联调使用 `pio run -e s3-wifi-phone`，蓝牙备用版本为 `s3-phone`。详见[配对、通信协议与验收步骤](docs/BOARD_PROTOCOL.md)。下文的默认环境为电脑 HTTP 调试版。
+
 颐伴外设板固件（第二阶段 W1 起）。ESP32-S3 + 16×16 灯板 + 雷达 + 确认键，负责"板子看得见人、亮得对、按得动"，**不做业务判断**。
 
 ## 目录

@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.21)
+project(phone_contract LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_CXX_STANDARD 17)
+set(APP "${CMAKE_CURRENT_SOURCE_DIR}/../../../yiban-stage2-hardware" CACHE PATH "Phone checkout")
+set(FW "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+add_executable(phone_contract contract.cpp "${APP}/src/comm/device_link.cpp")
+target_include_directories(phone_contract PRIVATE . "${FW}/src" "${FW}/include"
+    "${FW}/.pio/libdeps/s3-phone/ArduinoJson/src" "${APP}/src/comm" "${APP}/src/vm")
+target_link_libraries(phone_contract PRIVATE Qt6::Core)

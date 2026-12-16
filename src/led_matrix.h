@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-enum class LedColor : uint8_t { Off, Amber, Green, Red, Blue, White };
+enum class LedColor : uint8_t { Off, Amber, Green, Red, Blue, White, Yellow };
 enum class LedMode : uint8_t { Off, Solid, Breath, Flash, Rainbow };
 
 struct DisplayCommand {
