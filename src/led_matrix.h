@@ -12,6 +12,9 @@ struct DisplayCommand {
     char expr[16] = {0};                // 表情名；第二阶段先只记日志
     uint32_t ttlSec = 0;                // 0 = 不自动回落
     uint32_t receivedAtMs = 0;
+#if defined(C3_PANEL_PC) && defined(PHONE_WIFI)
+    bool idleSmile = false;
+#endif
 };
 
 // 灯板抽象：WS2812B 16×16 与"未接板子"共用一套接口。

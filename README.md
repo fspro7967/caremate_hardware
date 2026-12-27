@@ -1,6 +1,10 @@
 # caremate_hardware
 
-手机热点联调使用 `pio run -e s3-wifi-phone`，蓝牙备用版本为 `s3-phone`。详见[配对、通信协议与验收步骤](docs/BOARD_PROTOCOL.md)。下文的默认环境为电脑 HTTP 调试版。
+双板真机联调使用 `pio run -e s3-radar-phone -e c3-panel-phone`。S3 负责雷达和按键，C3 通过 GPIO0 驱动灯板。分别烧录对应环境，两个板子都向手机热点网关的 8080 端口轮询。
+
+在本地 `include/secrets.h` 配置热点，按[配对说明](docs/BOARD_PROTOCOL.md)让两块板和 Wi-Fi 版 App 使用同一份配对密钥。更换密钥后需重新构建并部署三端。热点凭据和配对密钥不随仓库分发。
+
+单板版使用 `pio run -e s3-wifi-phone`，蓝牙备用版本为 `s3-phone`。下文的默认环境为电脑 HTTP 调试版。
 
 颐伴外设板固件（第二阶段 W1 起）。ESP32-S3 + 16×16 灯板 + 雷达 + 确认键，负责"板子看得见人、亮得对、按得动"，**不做业务判断**。
 

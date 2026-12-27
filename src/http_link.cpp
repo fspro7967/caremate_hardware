@@ -20,7 +20,7 @@
 
 namespace {
 String hostUrl() {
-#ifdef PHONE_WIFI
+#if defined(PHONE_WIFI) && !defined(ANDROID_EMULATOR_HOST)
     return String("http://") + WiFi.gatewayIP().toString() + ":8080";
 #else
     return HOST_BASE_URL;
@@ -32,6 +32,11 @@ void configure(HTTPClient &http, const String &path) {
     http.setTimeout(800);
 #ifdef PHONE_WIFI
     http.addHeader("X-Board-Key", BOARD_PAIR_KEY);
+#ifdef C3_PANEL_PC
+    http.addHeader("X-Board-Role", "panel");
+#else
+    http.addHeader("X-Board-Role", "sensor");
+#endif
 #endif
 }
 
@@ -65,7 +70,7 @@ void HttpLink::begin()
     m_lastWifiAttemptMs = millis() - 10000;
     ensureWifi();
 #ifdef PHONE_WIFI
-    Serial.println("[http] phone hotspot gateway:8080");
+    Serial.println("[http] " + hostUrl());
 #else
     Serial.printf("[http] polling %s every %d ms\n", HOST_BASE_URL, POLL_INTERVAL_MS);
 #endif
@@ -113,6 +118,11 @@ void HttpLink::ensureWifi()
     m_lastWifiAttemptMs = millis();
     Serial.printf("[wifi] connecting to %s ...\n", WIFI_SSID);
     WiFi.mode(WIFI_STA);
+#ifdef C3_PANEL_PC
+    // Let the 10 s retry timer own reconnects, avoiding competing begin() calls.
+    WiFi.setAutoReconnect(false);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
@@ -162,6 +172,11 @@ void HttpLink::pollDisplay()
 #endif
     m_lastDisplayRaw = body;
     DisplayCommand cmd;
+#if defined(C3_PANEL_PC) && defined(PHONE_WIFI)
+    // The phone sends an explicit idle frame, distinct from a missing command.
+    cmd.idleSmile = doc["mode"] == "off" && doc["color"] == "off"
+        && doc["occurrence_id"] == 0 && doc["ttl_s"] == 0;
+#endif
     cmd.prio = doc["prio"] | PRIO_IDLE;
     cmd.mode = parseMode(doc["mode"] | "");
     cmd.color = parseColor(doc["color"] | "");
